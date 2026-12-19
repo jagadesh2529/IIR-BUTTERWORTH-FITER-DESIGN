@@ -1,72 +1,115 @@
-# EXP 3 : IIR-CHEBYSHEV-FITER-DESIGN
+# EXP 3 : IIR-BUTTERWORTH-FITER-DESIGN
 
 ## AIM: 
 
- To design an IIR Chebyshev filter  using SCILAB. 
+ To design an IIR Butterworth filter  using SCILAB. 
 
 ## APPARATUS REQUIRED: 
 PC installed with SCILAB. 
 
 ## PROGRAM (LPF): 
-clear;
-Fs = 5000;         
-fc = 1500;         
+```
+clc; close;
 
-b = [0.0929 0.2787 0.2787 0.0929];   
-a = [1.0000 -0.5772 0.4218 -0.0561];  
+wp = input('Enter the pass band frequency (Radians )= ');
+ws = input('Enter the stop band frequency (Radians )= ');
+alphap = input('Enter the pass band attenuation (dB)= ');
+alphas = input('Enter the stop band attenuation(dB)= ');
+T = input('Enter the Value of sampling Time= ');
+omegap = (2/T)*tan(wp/2);
+omegas = (2/T)*tan(ws/2);
 
-Npoints = 512;
-[H, f_norm] = frmag(b, a, Npoints);
+Ncalc = log10(((10^(0.1*alphas))-1)/((10^(0.1*alphap))-1)) / (2*log10(omegas/omegap));
+N = ceil(Ncalc);
 
-f = f_norm * Fs;
-
-clf();
-plot(f, 20*log10(H + %eps));
-xlabel("Frequency (Hz)");
-ylabel("Magnitude (dB)");
-title("Chebyshev Type I Low Pass Filter (Order 3)");
-xgrid();
-
-disp(b, "Numerator coefficients (b):");
-disp(a, "Denominator coefficients (a):");
+omegac = omegap / (((10^(0.1*alphap)) - 1)^(1/(2*N)));
 
 
+disp("Computed (non-integer) N = " + string(Ncalc));
+disp("Rounded N = " + string(N));
+disp("Analog cutoff omegac = " + string(omegac));
+
+hs = analpf(N, 'butt', [0,0], omegac); 
+disp(hs);
+
+z = poly(0, 'z'); 
+Hz = horner(hs, (2/T)*((z-1)/(z+1)));
+disp("Digital H(z) = ");
+disp(Hz);
+
+HW = frmag(Hz, 1024); 
+w = 0:%pi/1023:%pi;
+plot(w/%pi, abs(HW));
+xlabel('Normalized Digital Frequency w');
+ylabel('Magnitude');
+title('Frequency Response of Butterworth IIR LPF');
+```
 
 
 ## PROGRAM (HPF): 
-
+```
+clc;
 clear;
-Fs = 5000;          
+close;
 
-fc = 1500;          
+wp = input('Enter the pass band frequency (Radians )= ');
+ws = input('Enter the stop band frequency (Radians )= ');
+alphap = input('Enter the pass band attenuation (dB)= ');
+alphas = input('Enter the stop band attenuation (dB)= ');
+T = input('Enter the Value of sampling Time=');
 
-b = [0.4218 -0.5772 0.2787 -0.0929];   
-a = [1.0000 -0.5772 0.4218 -0.0561];  
+omegap = (2/T)*tan(wp/2);
+disp(omegap, 'omegap=');
+omegas = (2/T)*tan(ws/2);
+disp(omegas, 'omegas=');
 
-Npoints = 512;
-[H, f_norm] = frmag(b, a, Npoints);
+N = log10(((10^(0.1*alphas))-1)/((10^(0.1*alphap))-1))/(2*log10(omegap/omegas));
+disp(N, 'N=');
+N = ceil(N);
+disp(N, 'Round off value of N=');
 
-f = f_norm * Fs;
+omegac = omegas/(((10^(0.1*alphas)) -1)^(1/(2* N)));
+disp(omegac, 'omegac=');
 
-clf();
-plot(f, 20*log10(H + %eps));
-xlabel("Frequency (Hz)");
-ylabel("Magnitude (dB)");
-title("Chebyshev Type I High Pass Filter (Order 3)");
+disp('Normalized Analog LPF Transfer function H(s)=');
+hs_Normalised = analpf(N,'butt',[0,0],1);
+disp(hs_Normalised);
+
+disp('Analog LPF Transfer function H(s)=');
+hs = analpf(N,'butt',[0,0],omegac);
+disp(hs);
+
+s = poly(0,'s');
+hs_hp = horner(hs, (omegac^2)/s);  
+
+disp('Analog HPF Transfer function H(s)=');
+disp(hs_hp);
+
+z = poly(0,'z');
+Hz = horner(hs_hp, (2/T)*((z - 1)/(z + 1)));
+
+disp('Digital HPF Transfer function H(z)=');
+disp(Hz);
+HW = frmag(Hz,512);
+w = 0:%pi/511:%pi;
+
+plot(w/%pi, abs(HW));
+xlabel('Normalized Digital Frequency (×π rad/sample)');
+ylabel('Magnitude');
+title('Frequency Response of Butterworth IIR High-pass Filter');
 xgrid();
+```
 
-disp(b, "Numerator coefficients (b):");
-disp(a, "Denominator coefficients (a):");
 
 ## OUTPUT (LPF) : 
 
-<img width="1911" height="1199" alt="image" src="https://github.com/user-attachments/assets/cc54a263-45ce-408e-b9bc-16bd9c031435" />
 
+<img width="700" height="503" alt="LPF" src="https://github.com/user-attachments/assets/105cee2c-d4af-4743-9261-6962d4d4f5b6" />
 
 ## OUTPUT (HPF) : 
 
-<img width="1919" height="1197" alt="image" src="https://github.com/user-attachments/assets/d4a5aa51-1b6a-4c27-b397-388101d740d2" />
 
+<img width="700" height="503" alt="HPF" src="https://github.com/user-attachments/assets/3d1d23e9-a5a6-41a7-b146-15cd9d9f9093" />
 
 ## RESULT: 
-A 3rd-order Chebyshev Type I high-pass filter was designed with cutoff frequency 1500 Hz and sampling frequency 5000 Hz. The frequency response shows ripple in the passband and sharp attenuation in the stopband.
+The design of IIR Butterworth filter (LPF & HPF) using SCILAB was successfully executed.
